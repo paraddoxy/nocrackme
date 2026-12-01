@@ -2,7 +2,7 @@ local G = getgenv()
 local TK = G.TK
 if not TK then return end
 local UIS = TK.UIS
-local ContentHost = TK.main:FindFirstChildWhichIsA("Frame"):FindFirstChildWhichIsA("Frame") 
+local ContentHost = TK.main:FindFirstChildWhichIsA("Frame"):FindFirstChildWhichIsA("Frame")
 
 function TK.getChar() return TK.plr.Character end
 function TK.getHRP() local c=TK.getChar() return c and c:FindFirstChild("HumanoidRootPart") or nil end
@@ -14,6 +14,7 @@ function TK.bindMatches(bind,input)
     if bind.EnumType==Enum.UserInputType then return input.UserInputType==bind end
     return false
 end
+
 function TK.assignBind(name,newKey)
     if name==nil or newKey==nil then return end
     for other,kv in pairs(TK.Binds) do
@@ -24,14 +25,7 @@ function TK.assignBind(name,newKey)
 end
 
 function TK.createPageColumns(name)
-    local page=Instance.new("Frame",TK.main:FindFirstChild("Frame")) 
-    -- Находим ContentHost (второй Frame внутри MainFrame)
-    for _, child in ipairs(TK.main:GetChildren()) do
-        if child:IsA("Frame") and child.Size.X.Offset == -175 then
-            page.Parent = child
-            break
-        end
-    end
+    local page=Instance.new("Frame", TK.main:FindFirstChildWhichIsA("Frame"):FindFirstChildWhichIsA("Frame")) 
     page.Name=name.."_Page" page.Size=UDim2.new(1,0,1,-34) page.Position=UDim2.new(0,0,0,34) page.BackgroundTransparency=1 page.Visible=false
     local col1=Instance.new("Frame",page) col1.Size=UDim2.new(0,265,1,0) col1.Position=UDim2.new(0,10,0,0) col1.BackgroundTransparency=1
     local col2=Instance.new("Frame",page) col2.Size=UDim2.new(0,265,1,0) col2.Position=UDim2.new(0,290,0,0) col2.BackgroundTransparency=1
@@ -133,6 +127,7 @@ function TK.buildVisuals()
     TK.createHeader(c1,"ESP Settings")
     TK.createCheck(c1,28,"Player ESP",TK.EspOn,function(s) TK.EspOn=s if not s and TK.clearEsp then TK.clearEsp() TK.CS2_Cleanup() end end)
     TK.createEspDropdown(c1, 58)
+    TK.createSlider(c1, 106, "ESP Distance", 100, 2000, TK.EspMaxDistance, "m", function(v) TK.EspMaxDistance=v end)
     TK.createHeader(c2,"Camera & Light")
     TK.addToggleBind(c2,28,"Freecam",TK.FreecamOn,function(s) TK.FreecamOn=s if TK.setFreecam then TK.setFreecam(s) end end,"Freecam")
     TK.createSlider(c2,56,"Camera Speed",10,200,TK.FreecamSpeed,"",function(v) TK.FreecamSpeed=v end)

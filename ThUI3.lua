@@ -1,6 +1,7 @@
 local G = getgenv()
 local TK = G.TK
-if not TK then warn("[TK] PART 1/2 не загружены!") return end
+if not TK then return end
+local MYTK = TK
 
 local RunService = TK.RunService
 local UIS = TK.UIS
@@ -8,7 +9,6 @@ local Lighting = TK.Lighting
 local Tween = TK.Tween
 local THEME = TK.THEME
 
--- NOCLIP
 function TK.setNoClip(on)
     TK.NoClipOn = on
     local char = TK.getChar(); if not char then return end
@@ -51,9 +51,9 @@ function TK.teleportToMouse()
     local startT = tick()
     local conn
     conn = RunService.Heartbeat:Connect(function()
-        if tick()-startT>0.25 then
+        if tick()-startT>0.25 or not hrp.Parent then
             conn:Disconnect()
-            if not wasNoclip then TK.setNoClip(false) end
+            if not wasNoclip and not TK.FlyOn then TK.setNoClip(false) end
             return
         end
         hrp.CFrame = CFrame.new(target)
@@ -100,12 +100,27 @@ end
 function TK.setFly(on)
     TK.FlyOn = on
     local hrp = TK.getHRP()
-    if on and hrp then TK.flyDesired = hrp.Position else TK.flyDesired = nil end
+    if on then
+        if hrp then TK.flyDesired = hrp.Position end
+        if not TK.NoClipOn then
+            TK.flyAutoNoClip = true
+            TK.setNoClip(true)
+        end
+    else
+        TK.flyDesired = nil
+        if TK.flyAutoNoClip then
+            TK.flyAutoNoClip = false
+            TK.setNoClip(false)
+        end
+    end
 end
 function TK.updateFly(dt)
     if not TK.FlyOn or not TK.flyDesired then return end
-    local hrp = TK.getHRP(); if not hrp then return end
-    if (hrp.Position - TK.flyDesired).Magnitude > 30 then TK.flyDesired = hrp.Position end
+    local hrp = TK.getHRP(); if not hrp or not hrp.Parent then return end
+    local delta = TK.flyDesired - hrp.Position
+    if delta.Magnitude > 40 then
+        TK.flyDesired = hrp.Position + delta.Unit * 40
+    end
     local dir = Vector3.zero
     if UIS:IsKeyDown(Enum.KeyCode.W) then dir = dir + TK.cam.CFrame.LookVector end
     if UIS:IsKeyDown(Enum.KeyCode.S) then dir = dir - TK.cam.CFrame.LookVector end
@@ -114,6 +129,8 @@ function TK.updateFly(dt)
     if UIS:IsKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.yAxis end
     if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir = dir - Vector3.yAxis end
     if dir.Magnitude > 0 then TK.flyDesired = TK.flyDesired + dir.Unit * TK.FlySpeed * dt end
+    local minY = (workspace.FallenPartsDestroyHeight or -500) + 30
+    if TK.flyDesired.Y < minY then TK.flyDesired = Vector3.new(TK.flyDesired.X, minY, TK.flyDesired.Z) end
     hrp.CFrame = CFrame.new(TK.flyDesired) * (hrp.CFrame - hrp.CFrame.Position)
     hrp.AssemblyLinearVelocity = Vector3.zero
 end
@@ -122,7 +139,7 @@ function TK.setSpeed(on)
     TK.SpeedOn = on
     local hum = TK.getHumanoid(); if not hum then return end
     if on then
-        if TK.baseWalk == nil then TK.baseWalk = 16 end
+        if TK.baseWalk == nil then TK.baseWalk = hum.WalkSpeed end
         hum.WalkSpeed = TK.SpeedValue
     else
         pcall(function() hum.WalkSpeed = TK.baseWalk or 16 end)
@@ -164,7 +181,7 @@ function TK.updateFreecam(dt)
     end
     UIS.MouseBehavior = TK.menuOpen and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
     local hrp = TK.getHRP()
-    if hrp and TK.freecamSavedPosition then
+    if hrp and hrp.Parent and TK.freecamSavedPosition then
         hrp.CFrame = TK.freecamSavedPosition
         hrp.AssemblyLinearVelocity = Vector3.zero
     end
@@ -203,12 +220,18 @@ function TK.setFpsBoost(on)
     TK.FpsBoostOn = on
     if on then
         TK.fpsBoostSaved = {materials={}, globalShadows=Lighting.GlobalShadows, fogEnd=Lighting.FogEnd}
-        for _, v in ipairs(workspace:GetDescendants()) do
-            if v:IsA("BasePart") and v.Material ~= Enum.Material.SmoothPlastic then
-                TK.fpsBoostSaved.materials[v] = v.Material
-                v.Material = Enum.Material.SmoothPlastic
+        task.spawn(function()
+            local count = 0
+            for _, v in ipairs(workspace:GetDescendants()) do
+                if TK.UNLOADED or getgenv().TK ~= MYTK then return end
+                if v:IsA("BasePart") and v.Material ~= Enum.Material.SmoothPlastic then
+                    TK.fpsBoostSaved.materials[v] = v.Material
+                    v.Material = Enum.Material.SmoothPlastic
+                end
+                count = count + 1
+                if count % 200 == 0 then task.wait() end
             end
-        end
+        end)
         Lighting.GlobalShadows = false
         Lighting.FogEnd = 100000
     else
@@ -223,7 +246,6 @@ function TK.setFpsBoost(on)
     end
 end
 
--- HUNTER
 TK.HUNTER_KEYWORDS = {"hunter","killer","murderer","monster","slasher","chaser","jason","michael","ghost","demon"}
 TK.WEAPON_KEYWORDS = {"knife","axe","machete","sword","sickle","scythe","weapon","blade","cleaver","hammer"}
 function TK.hasWeapon(container)
@@ -343,9 +365,9 @@ function TK.cleanFlashObject(obj)
 end
 function TK.setAntiFlash(on)
     TK.AntiFlashOn = on
+    for _, conn in ipairs(TK.antiFlashConnections) do pcall(function() conn:Disconnect() end) end
+    TK.antiFlashConnections = {}
     if on then
-        for _, conn in ipairs(TK.antiFlashConnections) do pcall(function() conn:Disconnect() end) end
-        TK.antiFlashConnections = {}
         local pg = TK.plr:FindFirstChild("PlayerGui")
         if pg then
             local c = pg.ChildAdded:Connect(function(child)
@@ -355,9 +377,6 @@ function TK.setAntiFlash(on)
             table.insert(TK.antiFlashConnections, c)
             for _, d in ipairs(pg:GetChildren()) do TK.cleanFlashObject(d) end
         end
-    else
-        for _, conn in ipairs(TK.antiFlashConnections) do pcall(function() conn:Disconnect() end) end
-        TK.antiFlashConnections = {}
     end
 end
 
@@ -390,7 +409,6 @@ function TK.setEmoteRun(on)
     end
 end
 
--- ESP
 function TK.clearEspPlayer(p)
     local d = TK.espData[p]; if not d then return end
     pcall(function()
@@ -403,7 +421,8 @@ function TK.clearEsp()
     for p, _ in pairs(TK.espData) do TK.clearEspPlayer(p) end
     TK.espData = {}
 end
-function TK.updateEspMode1()
+function TK.updateEsp()
+    if not TK.EspOn then return end
     local myHRP = TK.getHRP()
     for _, p in ipairs(TK.Players:GetPlayers()) do
         if p ~= TK.plr and p.Character then
@@ -411,70 +430,73 @@ function TK.updateEspMode1()
             local hrp = char:FindFirstChild("HumanoidRootPart")
             local hum = char:FindFirstChildOfClass("Humanoid")
             if hum and hum.Health > 0 and hrp then
-                local d = TK.espData[p]
-                if not d then d = {char=char} TK.espData[p] = d end
-                local col = TK.isHunter(p) and TK.HUNTER_COLOR or Color3.fromRGB(255,255,255)
-                if not d.hl then
-                    d.hl = Instance.new("Highlight")
-                    d.hl.FillTransparency = 0.55
-                    d.hl.OutlineTransparency = 0
-                    d.hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-                    d.hl.Parent = char
-                end
-                d.hl.Adornee = char
-                d.hl.FillColor = col
-                d.hl.OutlineColor = col
-                if not d.bb then
-                    d.bb = Instance.new("BillboardGui")
-                    d.bb.Size = UDim2.new(0,140,0,24)
-                    d.bb.StudsOffset = Vector3.new(0,3,0)
-                    d.bb.AlwaysOnTop = true
+                local dist = myHRP and (myHRP.Position-hrp.Position).Magnitude or 0
+                if dist <= TK.EspMaxDistance then
+                    local d = TK.espData[p]
+                    if not d then d = {char=char} TK.espData[p] = d end
+                    local col = TK.isHunter(p) and TK.HUNTER_COLOR or Color3.fromRGB(255,255,255)
+                    if not d.hl then
+                        d.hl = Instance.new("Highlight")
+                        d.hl.FillTransparency = 0.55
+                        d.hl.OutlineTransparency = 0
+                        d.hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                        d.hl.Parent = char
+                    end
+                    d.hl.Adornee = char
+                    d.hl.FillColor = col
+                    d.hl.OutlineColor = col
+                    if not d.bb then
+                        d.bb = Instance.new("BillboardGui")
+                        d.bb.Size = UDim2.new(0,140,0,24)
+                        d.bb.StudsOffset = Vector3.new(0,3,0)
+                        d.bb.AlwaysOnTop = true
+                        d.bb.Adornee = hrp
+                        d.bb.Parent = char
+                        d.tl = Instance.new("TextLabel", d.bb)
+                        d.tl.Size = UDim2.new(1,0,1,0)
+                        d.tl.BackgroundTransparency = 1
+                        d.tl.Font = Enum.Font.Gotham
+                        d.tl.TextSize = 12
+                        d.tl.TextStrokeTransparency = 0.2
+                    end
                     d.bb.Adornee = hrp
-                    d.bb.Parent = char
-                    d.tl = Instance.new("TextLabel", d.bb)
-                    d.tl.Size = UDim2.new(1,0,1,0)
-                    d.tl.BackgroundTransparency = 1
-                    d.tl.Font = Enum.Font.Gotham
-                    d.tl.TextSize = 12
-                    d.tl.TextStrokeTransparency = 0.2
+                    d.tl.TextColor3 = col
+                    d.tl.Text = p.Name .. " ["..math.floor(dist).."m]" .. (TK.isHunter(p) and " [HUNTER]" or "")
+                elseif TK.espData[p] then
+                    TK.clearEspPlayer(p)
                 end
-                d.bb.Adornee = hrp
-                d.tl.TextColor3 = col
-                local distText = myHRP and (" ["..math.floor((myHRP.Position-hrp.Position).Magnitude).."m]") or ""
-                d.tl.Text = p.Name .. distText .. (TK.isHunter(p) and " [HUNTER]" or "")
             elseif TK.espData[p] then
                 TK.clearEspPlayer(p)
             end
         end
     end
 end
-function TK.updateEsp()
-    if not TK.EspOn then return end
-    TK.updateEspMode1()
-end
 
 function TK.updateAntiVoid()
     local hrp, hum = TK.getHRP(), TK.getHumanoid()
-    if not hrp then return end
-    if hum and hum.FloorMaterial ~= Enum.Material.Air then
-        TK.voidSnapshot = hrp.Position
-        return
+    if not hrp or not hrp.Parent then return end
+    local minY = (workspace.FallenPartsDestroyHeight or -500) + 20
+    if hum and hum.FloorMaterial ~= Enum.Material.Air and hrp.Position.Y > minY + 30 then
+        TK.safePos = hrp.Position
     end
-    if TK.voidSnapshot and hrp.AssemblyLinearVelocity.Y < -40 then
-        local rp = RaycastParams.new()
-        rp.FilterDescendantsInstances = {TK.plr.Character}
-        rp.FilterType = Enum.RaycastFilterType.Exclude
-        local hit = workspace:Raycast(hrp.Position, Vector3.new(0,-200,0), rp)
-        if not hit then
-            hrp.CFrame = CFrame.new(TK.voidSnapshot + Vector3.new(0,3,0))
-            hrp.AssemblyLinearVelocity = Vector3.zero
-            if TK.FlyOn then TK.flyDesired = hrp.Position end
-        end
+    local fellBelow = hrp.Position.Y < minY
+    local fallingFast = hrp.AssemblyLinearVelocity.Y < -40
+    if fellBelow or (fallingFast and TK.safePos) then
+        local target = TK.safePos or (hrp.Position + Vector3.new(0,50,0))
+        hrp.CFrame = CFrame.new(target + Vector3.new(0,3,0))
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        if TK.FlyOn then TK.flyDesired = target end
     end
 end
 
 function TK.unloadScript()
     TK.UNLOADED = true
+    for _, conn in ipairs(TK.connections) do pcall(function() conn:Disconnect() end) end
+    TK.connections = {}
+    for _, conn in ipairs(TK.antiFlashConnections) do pcall(function() conn:Disconnect() end) end
+    TK.antiFlashConnections = {}
+    if TK.emoteAnimConn then pcall(function() TK.emoteAnimConn:Disconnect() end) TK.emoteAnimConn=nil end
+    if TK.emoteConn then pcall(function() TK.emoteConn:Disconnect() end) TK.emoteConn=nil end
     pcall(function() if TK.FlyOn then TK.setFly(false) end end)
     pcall(function() if TK.NoClipOn then TK.setNoClip(false) end end)
     pcall(function() if TK.SpeedOn then TK.setSpeed(false) end end)
@@ -484,168 +506,20 @@ function TK.unloadScript()
     pcall(function() if TK.AntiFlashOn then TK.setAntiFlash(false) end end)
     pcall(function() TK.clearEsp() end)
     pcall(function() UIS.MouseBehavior = Enum.MouseBehavior.Default end)
-    pcall(function() TK.gui:Destroy() end)
-    pcall(function() TK.keyGui:Destroy() end)
-    pcall(function() TK.sushiGui:Destroy() end)
-    pcall(function() TK.wmGui:Destroy() end)
+    pcall(function() if TK.gui then TK.gui:Destroy() end end)
+    pcall(function() if TK.keyGui then TK.keyGui:Destroy() end end)
+    pcall(function() if TK.eggGui then TK.eggGui:Destroy() end end)
 end
-TK.unloadBtn.MouseButton1Click:Connect(TK.unloadScript)
-
-function TK.clearAll()
-    for _, c in ipairs(TK.leftCol:GetChildren()) do if c:IsA("Frame") then c:Destroy() end end
-    for _, c in ipairs(TK.rightCol:GetChildren()) do if c:IsA("Frame") then c:Destroy() end end
-    TK._side = nil
-    TK.espModeButtons = {}
-    TK.espModeContainer = nil
-    TK.freecamSliderContainer = nil
-    TK.fullbrightSliderContainer = nil
+if TK.unloadBtn then
+    TK.addConn(TK.unloadBtn.MouseButton1Click:Connect(TK.unloadScript))
 end
 
--- TAB LOADERS
-function TK.loadMovement()
-    TK.clearAll()
-    local fly = TK.newCard("Fly","Left")
-    TK.addToggleBind(fly,"Fly",TK.FlyOn,function(s)
-        TK.setFly(s); if TK.uiRefs.Fly then TK.uiRefs.Fly.Set(s) end
-    end,"Fly")
-    TK.addSlider(fly,"Fly Speed",10,200,TK.FlySpeed,function(v) TK.FlySpeed=v end)
-
-    local move = TK.newCard("Movement","Right")
-    TK.addToggle(move,"Jump Enabled",TK.JumpOn,function(s) TK.setJumpEnabled(s) end,"Jump")
-    TK.addSlider(move,"Jump Power",20,150,TK.JumpValue,function(v)
-        TK.JumpValue=v
-        if TK.JumpOn then local hum=TK.getHumanoid() if hum then hum.JumpPower=v hum.JumpHeight=v/7 end end
-    end)
-    TK.addSlider(move,"Walk Speed",16,60,TK.SpeedValue,function(v)
-        TK.SpeedValue=v
-        if TK.SpeedOn then local hum=TK.getHumanoid() if hum then hum.WalkSpeed=v end end
-    end)
-    TK.addToggle(move,"Speed Enabled",TK.SpeedOn,function(s) TK.setSpeed(s) end,"Speed")
-
-    local nc = TK.newCard("Noclip","Left")
-    TK.addToggleBind(nc,"Noclip",TK.NoClipOn,function(s)
-        TK.setNoClip(s); if TK.uiRefs.NoClip then TK.uiRefs.NoClip.Set(s) end
-    end,"NoClip")
-
-    local tp = TK.newCard("Teleport","Right")
-    TK.addToggleBind(tp,"Click TP",TK.TPOn,function(s)
-        TK.TPOn=s; if TK.uiRefs.TP then TK.uiRefs.TP.Set(s) end
-    end,"TP")
-end
-
-function TK.loadCombat()
-    TK.clearAll()
-    local tb = TK.newCard("Trigger Bot","Left")
-    TK.addToggle(tb,"Trigger Bot",TK.TriggerBotOn,function(s) TK.TriggerBotOn=s end,"TriggerBot")
-    TK.addSlider(tb,"Range",5,30,TK.TriggerRange,function(v) TK.TriggerRange=v end)
-    local tb2 = TK.newCard("Auto Throw","Right")
-    TK.addToggle(tb2,"Auto Throw Bomb",TK.AutoThrowOn,function(s) TK.AutoThrowOn=s end,"AutoThrow")
-    local af = TK.newCard("Anti Flash","Left")
-    TK.addToggle(af,"Anti Flash",TK.AntiFlashOn,function(s) TK.setAntiFlash(s) end,"AntiFlash")
-    local w = TK.newCard("Weapon","Right")
-    TK.addToggle(w,"TP Kill",TK.TPKillOn,function(s) TK.TPKillOn=s end)
-end
-
-function TK.loadVisuals()
-    TK.clearAll()
-    local esp = TK.newCard("ESP","Left")
-    TK.addToggle(esp,"Player ESP",TK.EspOn,function(s)
-        TK.EspOn=s
-        if not s then TK.clearEsp() end
-        TK.animateEspModes(s)
-    end,"Esp")
-    TK.buildEspModeButtons(esp)
-
-    local camCard = TK.newCard("Camera","Right")
-    TK.addToggleBind(camCard,"Freecam",TK.FreecamOn,function(s)
-        TK.setFreecam(s); TK.animateFreecamSlider(s)
-    end,"Freecam")
-    task.defer(function()
-        TK.buildFreecamSlider(camCard)
-        if TK.FreecamOn then TK.animateFreecamSlider(true) end
-    end)
-
-    local fb = TK.newCard("Lighting","Left")
-    TK.addToggleBind(fb,"Fullbright",TK.FullbrightOn,function(s)
-        TK.setFullbright(s); if TK.uiRefs.Fullbright then TK.uiRefs.Fullbright.Set(s) end
-        TK.animateFullbrightSlider(s)
-    end,"Fullbright")
-    task.defer(function()
-        TK.buildFullbrightSlider(fb)
-        if TK.FullbrightOn then TK.animateFullbrightSlider(true) end
-    end)
-end
-
-function TK.loadMisc()
-    TK.clearAll()
-    local em = TK.newCard("Emote","Left")
-    TK.addToggle(em,"Emote While Running",TK.EmoteRunOn,function(s) TK.setEmoteRun(s) end,"EmoteRun")
-    local mob = TK.newCard("Mobile Button","Right")
-    TK.addToggle(mob,"Show Round Button",TK.SushiVisible,function(s)
-        TK.SushiVisible=s TK.sushi.Visible=s
-    end,"SushiBtn")
-    local kbCard = TK.newCard("Keybind List","Right")
-    TK.addToggle(kbCard,"Show Binds",TK.KeyListOn,function(s)
-        TK.KeyListOn=s TK.keyFrame.Visible=s
-    end,"KeyList")
-end
-
-function TK.loadClient()
-    TK.clearAll()
-    local c = TK.newCard("Client","Left")
-    TK.addButton(c,"Rejoin",function()
-        game:GetService("TeleportService"):Teleport(game.PlaceId, TK.plr)
-    end)
-    TK.addToggle(c,"FPS Boost",TK.FpsBoostOn,function(s)
-        TK.setFpsBoost(s); if TK.uiRefs.FpsBoost then TK.uiRefs.FpsBoost.Set(s) end
-    end,"FpsBoost")
-end
-
-TK.loaders = {TK.loadMovement, TK.loadCombat, TK.loadVisuals, TK.loadMisc, TK.loadClient}
-
--- DRAG
-local dragging, dragStart, startPos = false, nil, nil
-TK.logo.InputBegan:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging=true dragStart=i.Position startPos=TK.main.Position
-    end
-end)
-UIS.InputChanged:Connect(function(i)
-    if dragging and i.UserInputType == Enum.UserInputType.MouseMovement then
-        TK.main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset+(i.Position-dragStart).X, startPos.Y.Scale, startPos.Y.Offset+(i.Position-dragStart).Y)
-    end
-end)
-UIS.InputEnded:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging=false end
-end)
-
-local sDrag, sMoved, sStart, sPos = false, 0, nil, nil
-TK.sushi.InputBegan:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.MouseButton1 then
-        sDrag=true sMoved=0 sStart=i.Position sPos=TK.sushi.Position
-    end
-end)
-UIS.InputChanged:Connect(function(i)
-    if sDrag and i.UserInputType == Enum.UserInputType.MouseMovement then
-        local d = i.Position - sStart
-        sMoved = sMoved + math.abs(d.X) + math.abs(d.Y)
-        TK.sushi.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset+d.X, sPos.Y.Scale, sPos.Y.Offset+d.Y)
-    end
-end)
-UIS.InputEnded:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.MouseButton1 and sDrag then
-        sDrag = false
-        if sMoved < 6 then TK.menuOpen = not TK.menuOpen TK.main.Visible = TK.menuOpen end
-    end
-end)
-
--- INPUT
-UIS.JumpRequest:Connect(function()
+TK.addConn(UIS.JumpRequest:Connect(function()
     if TK.JumpOn and not TK.FlyOn and not TK.FreecamOn then TK.doJump() end
-end)
+end))
 
-UIS.InputBegan:Connect(function(input, gp)
-    if TK.UNLOADED then return end
+TK.addConn(UIS.InputBegan:Connect(function(input, gp)
+    if TK.UNLOADED or getgenv().TK ~= MYTK then return end
     if TK.listeningBind then
         if input.KeyCode == Enum.KeyCode.Escape then
             TK.assignBind(TK.listeningBind, Enum.KeyCode.Unknown)
@@ -661,39 +535,37 @@ UIS.InputBegan:Connect(function(input, gp)
     if gp then return end
     if input.KeyCode == Enum.KeyCode.RightShift then
         TK.menuOpen = not TK.menuOpen
-        TK.main.Visible = TK.menuOpen
+        if TK.main then TK.main.Visible = TK.menuOpen end
         return
     end
     if TK.bindMatches(TK.Binds.Fly, input) then
         TK.FlyOn = not TK.FlyOn TK.setFly(TK.FlyOn)
-        if TK.uiRefs.Fly then TK.uiRefs.Fly.Set(TK.FlyOn) end
+        if TK.uiRefs.Fly and TK.uiRefs.Fly.Set then TK.uiRefs.Fly.Set(TK.FlyOn) end
     elseif TK.bindMatches(TK.Binds.NoClip, input) then
         TK.NoClipOn = not TK.NoClipOn TK.setNoClip(TK.NoClipOn)
-        if TK.uiRefs.NoClip then TK.uiRefs.NoClip.Set(TK.NoClipOn) end
+        if TK.uiRefs.NoClip and TK.uiRefs.NoClip.Set then TK.uiRefs.NoClip.Set(TK.NoClipOn) end
     elseif TK.bindMatches(TK.Binds.TP, input) then
         if TK.TPOn then TK.teleportToMouse() end
     elseif TK.bindMatches(TK.Binds.Fullbright, input) then
         TK.FullbrightOn = not TK.FullbrightOn TK.setFullbright(TK.FullbrightOn)
-        if TK.uiRefs.Fullbright then TK.uiRefs.Fullbright.Set(TK.FullbrightOn) end
-        TK.animateFullbrightSlider(TK.FullbrightOn)
+        if TK.uiRefs.Fullbright and TK.uiRefs.Fullbright.Set then TK.uiRefs.Fullbright.Set(TK.FullbrightOn) end
     elseif TK.bindMatches(TK.Binds.Freecam, input) then
         TK.FreecamOn = not TK.FreecamOn TK.setFreecam(TK.FreecamOn)
-        TK.animateFreecamSlider(TK.FreecamOn)
-        if TK.uiRefs.Freecam then TK.uiRefs.Freecam.Set(TK.FreecamOn) end
+        if TK.uiRefs.Freecam and TK.uiRefs.Freecam.Set then TK.uiRefs.Freecam.Set(TK.FreecamOn) end
     end
-end)
+end))
 
-TK.plr.CharacterAdded:Connect(function(char)
-    if TK.UNLOADED then return end
+TK.addConn(TK.plr.CharacterAdded:Connect(function(char)
+    if TK.UNLOADED or getgenv().TK ~= MYTK then return end
     task.wait(0.5)
-    TK.flyDesired = nil TK.baseWalk = nil TK.voidSnapshot = nil
+    TK.flyDesired = nil TK.baseWalk = nil TK.voidSnapshot = nil TK.safePos = nil
     TK.savedCollisions = {} TK.freecamSavedPosition = nil TK.savedEmoteId = nil
     TK.clearEsp()
     task.wait(0.3)
-    if TK.NoClipOn then TK.NoClipOn = false if TK.uiRefs.NoClip then TK.uiRefs.NoClip.Set(false) end end
+    if TK.NoClipOn then TK.NoClipOn = false if TK.uiRefs.NoClip and TK.uiRefs.NoClip.Set then TK.uiRefs.NoClip.Set(false) end end
     if TK.FreecamOn then
-        TK.FreecamOn = false TK.setFreecam(false) TK.animateFreecamSlider(false)
-        if TK.uiRefs.Freecam then TK.uiRefs.Freecam.Set(false) end
+        TK.FreecamOn = false TK.setFreecam(false)
+        if TK.uiRefs.Freecam and TK.uiRefs.Freecam.Set then TK.uiRefs.Freecam.Set(false) end
     end
     if not TK.JumpOn then
         task.wait(0.2)
@@ -705,12 +577,11 @@ TK.plr.CharacterAdded:Connect(function(char)
             end)
         end
     end
-end)
+end))
 
--- MAIN LOOP
 local heartbeatAcc = 0
-RunService.Heartbeat:Connect(function(dt)
-    if TK.UNLOADED then return end
+TK.addConn(RunService.Heartbeat:Connect(function(dt)
+    if TK.UNLOADED or getgenv().TK ~= MYTK then return end
     if TK.FreecamOn then TK.updateFreecam(dt) else TK.updateFly(dt) end
     if TK.NoClipOn then TK.updateNoClipActive() end
     if TK.SpeedOn or TK.EmoteRunOn then TK.keepSpeed() end
@@ -725,18 +596,6 @@ RunService.Heartbeat:Connect(function(dt)
         if TK.KeyListOn then TK.refreshKeyList() end
         if TK.EspOn then TK.updateEsp() end
     end
-end)
+end))
 
-TK.setTab(1)
-TK.refreshKeyList()
-
--- INIT NOTIFY
-pcall(function()
-    game:GetService("StarterGui"):SetCore("SendNotification", {
-        Title = "Tolkahack " .. TK.VERSION,
-        Text = "Загружено! RightShift = меню",
-        Duration = 5,
-    })
-end)
-
-print("[TK] PART 3 loaded — все читы активны")
+print("[TK] PART 3 loaded")

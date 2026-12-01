@@ -103,14 +103,16 @@ function TK.updateEspTolka()
         if p ~= TK.plr and p.Character then
             local char = p.Character local hrp = char:FindFirstChild("HumanoidRootPart") local hum = char:FindFirstChildOfClass("Humanoid")
             if hum and hum.Health > 0 and hrp then
-                local d = TK.espData[p]; if not d then d = {char=char} TK.espData[p] = d end
-                local col = Color3.fromRGB(255,255,255)
-                if not d.hl then d.hl = Instance.new("Highlight") d.hl.FillTransparency = 0.55 d.hl.OutlineTransparency = 0 d.hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop d.hl.Parent = char end
-                d.hl.Adornee = char d.hl.FillColor = col d.hl.OutlineColor = col
-                if not d.bb then d.bb = Instance.new("BillboardGui") d.bb.Size = UDim2.new(0,140,0,24) d.bb.StudsOffset = Vector3.new(0,3,0) d.bb.AlwaysOnTop = true d.bb.Adornee = hrp d.bb.Parent = char d.tl = Instance.new("TextLabel", d.bb) d.tl.Size = UDim2.new(1,0,1,0) d.tl.BackgroundTransparency = 1 d.tl.Font = Enum.Font.Gotham d.tl.TextSize = 12 d.tl.TextStrokeTransparency = 0.2 end
-                d.bb.Adornee = hrp d.tl.TextColor3 = col
                 local dist = myHRP and (myHRP.Position-hrp.Position).Magnitude or 0
-                d.tl.Text = p.Name .. " ["..math.floor(dist).."m]"
+                if dist <= TK.EspMaxDistance then
+                    local d = TK.espData[p]; if not d then d = {char=char} TK.espData[p] = d end
+                    local col = Color3.fromRGB(255,255,255)
+                    if not d.hl then d.hl = Instance.new("Highlight") d.hl.FillTransparency = 0.55 d.hl.OutlineTransparency = 0 d.hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop d.hl.Parent = char end
+                    d.hl.Adornee = char d.hl.FillColor = col d.hl.OutlineColor = col
+                    if not d.bb then d.bb = Instance.new("BillboardGui") d.bb.Size = UDim2.new(0,140,0,24) d.bb.StudsOffset = Vector3.new(0,3,0) d.bb.AlwaysOnTop = true d.bb.Adornee = hrp d.bb.Parent = char d.tl = Instance.new("TextLabel", d.bb) d.tl.Size = UDim2.new(1,0,1,0) d.tl.BackgroundTransparency = 1 d.tl.Font = Enum.Font.Gotham d.tl.TextSize = 12 d.tl.TextStrokeTransparency = 0.2 end
+                    d.bb.Adornee = hrp d.tl.TextColor3 = col
+                    d.tl.Text = p.Name .. " ["..math.floor(dist).."m]"
+                elseif TK.espData[p] then TK.clearEspPlayer(p) end
             elseif TK.espData[p] then TK.clearEspPlayer(p) end
         end
     end
@@ -137,13 +139,16 @@ TK.CS2_Init = function()
             if not p.Character or not p.Character:FindFirstChild("HumanoidRootPart") then data.Gui.Visible=false else
                 local root = p.Character.HumanoidRootPart
                 local screenPos, onScreen = TK.cam:WorldToViewportPoint(root.Position)
-                if onScreen then
-                    data.Gui.Visible = true
-                    local size = 50 * (10 / math.max(screenPos.Z, 1))
-                    setLine(data.Box[1], Vector2.new(screenPos.X-size, screenPos.Y-size), Vector2.new(screenPos.X+size, screenPos.Y-size), 1)
-                    setLine(data.Box[2], Vector2.new(screenPos.X+size, screenPos.Y-size), Vector2.new(screenPos.X+size, screenPos.Y+size), 1)
-                    setLine(data.Box[3], Vector2.new(screenPos.X+size, screenPos.Y+size), Vector2.new(screenPos.X-size, screenPos.Y+size), 1)
-                    setLine(data.Box[4], Vector2.new(screenPos.X-size, screenPos.Y+size), Vector2.new(screenPos.X-size, screenPos.Y-size), 1)
+                if onScreen and screenPos.Z > 0 then
+                    local dist = (TK.cam.CFrame.Position - root.Position).Magnitude
+                    if dist <= TK.EspMaxDistance then
+                        data.Gui.Visible = true
+                        local size = 50 * (10 / math.max(screenPos.Z, 1))
+                        setLine(data.Box[1], Vector2.new(screenPos.X-size, screenPos.Y-size), Vector2.new(screenPos.X+size, screenPos.Y-size), 1)
+                        setLine(data.Box[2], Vector2.new(screenPos.X+size, screenPos.Y-size), Vector2.new(screenPos.X+size, screenPos.Y+size), 1)
+                        setLine(data.Box[3], Vector2.new(screenPos.X+size, screenPos.Y+size), Vector2.new(screenPos.X-size, screenPos.Y+size), 1)
+                        setLine(data.Box[4], Vector2.new(screenPos.X-size, screenPos.Y+size), Vector2.new(screenPos.X-size, screenPos.Y-size), 1)
+                    else data.Gui.Visible = false end
                 else data.Gui.Visible=false end
             end
         end

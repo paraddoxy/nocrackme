@@ -2,7 +2,6 @@ local G = getgenv()
 local TK = G.TK
 if not TK then return end
 local UIS = TK.UIS
-local ContentHost = TK.main:FindFirstChildWhichIsA("Frame"):FindFirstChildWhichIsA("Frame")
 
 function TK.getChar() return TK.plr.Character end
 function TK.getHRP() local c=TK.getChar() return c and c:FindFirstChild("HumanoidRootPart") or nil end
@@ -25,10 +24,10 @@ function TK.assignBind(name,newKey)
 end
 
 function TK.createPageColumns(name)
-    local page=Instance.new("Frame", TK.main:FindFirstChildWhichIsA("Frame"):FindFirstChildWhichIsA("Frame")) 
+    local page=Instance.new("Frame",TK.content)
     page.Name=name.."_Page" page.Size=UDim2.new(1,0,1,-34) page.Position=UDim2.new(0,0,0,34) page.BackgroundTransparency=1 page.Visible=false
-    local col1=Instance.new("Frame",page) col1.Size=UDim2.new(0,265,1,0) col1.Position=UDim2.new(0,10,0,0) col1.BackgroundTransparency=1
-    local col2=Instance.new("Frame",page) col2.Size=UDim2.new(0,265,1,0) col2.Position=UDim2.new(0,290,0,0) col2.BackgroundTransparency=1
+    local col1=Instance.new("Frame",page) col1.Size=UDim2.new(0,245,1,0) col1.Position=UDim2.new(0,10,0,0) col1.BackgroundTransparency=1
+    local col2=Instance.new("Frame",page) col2.Size=UDim2.new(0,245,1,0) col2.Position=UDim2.new(0,270,0,0) col2.BackgroundTransparency=1
     TK.Pages[name]={Page=page,Col1=col1,Col2=col2} return col1,col2
 end
 

@@ -8,7 +8,7 @@
 <tr>
 <td valign="middle" width="58%">
 
-### Yanderov
+### Paradox
 
 Luau / Roblox scripter.<br>
 Reverse engineering &amp; exploit scripting.<br>

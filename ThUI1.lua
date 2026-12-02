@@ -13,7 +13,7 @@ TK.plr = TK.Players.LocalPlayer
 TK.cam = workspace.CurrentCamera
 TK.mouse = TK.plr:GetMouse()
 
-TK.VERSION = "v5.0"
+TK.VERSION = "v5.1"
 TK.EXECUTOR = "Unknown"
 pcall(function() if identifyexecutor then TK.EXECUTOR = identifyexecutor() end end)
 
@@ -41,11 +41,11 @@ local gui = Instance.new("ScreenGui")
 gui.Name="tk_ui_main" gui.ResetOnSpawn=false gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling gui.DisplayOrder=100 gui.Parent=targetParent
 TK.gui=gui
 
--- ИКОНКА МЕРСЕДЕСА (Векторная звезда)
+-- MAIN FRAME
 local MainFrame = Instance.new("Frame", gui)
-MainFrame.Name="MainFrame" MainFrame.Size=UDim2.new(0,750,0,560) MainFrame.Position=UDim2.new(0.5,-375,0.5,-280)
+MainFrame.Name="MainFrame" MainFrame.Size=UDim2.new(0,690,0,520) MainFrame.Position=UDim2.new(0.5,-345,0.5,-260)
 MainFrame.BackgroundColor3=TK.THEME.Bg MainFrame.BorderSizePixel=0 MainFrame.Visible=TK.menuOpen
-Instance.new("UICorner",MainFrame).CornerRadius=UDim.new(0,16)
+Instance.new("UICorner",MainFrame).CornerRadius=UDim.new(0,14)
 Instance.new("UIStroke",MainFrame).Color=TK.THEME.Border
 
 function TK.toggleMenu(force)
@@ -60,38 +60,42 @@ addConn(MainFrame.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserIn
 addConn(TK.UIS.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 then drag=false end end))
 addConn(TK.UIS.InputChanged:Connect(function(i) if drag and i.UserInputType==Enum.UserInputType.MouseMovement then local d=i.Position-ds MainFrame.Position=UDim2.new(sp.X.Scale,sp.X.Offset+d.X,sp.Y.Scale,sp.Y.Offset+d.Y) end end))
 
--- Sidebar & Logo
-local Sidebar=Instance.new("Frame",MainFrame) Sidebar.Size=UDim2.new(0,165,1,0) Sidebar.BackgroundColor3=TK.THEME.Sidebar
-Instance.new("UICorner",Sidebar).CornerRadius=UDim.new(0,16)
-local LogoContainer=Instance.new("Frame",Sidebar) LogoContainer.Size=UDim2.new(0,24,0,24) LogoContainer.Position=UDim2.new(0,16,0,17) LogoContainer.BackgroundTransparency=1
-local Circle=Instance.new("Frame",LogoContainer) Circle.Size=UDim2.new(1,0,1,0) Circle.BackgroundTransparency=1 Instance.new("UICorner",Circle).CornerRadius=UDim.new(1,0)
-local CStroke=Instance.new("UIStroke",Circle) CStroke.Thickness=1.4 CStroke.Color=TK.THEME.Accent
-local Pivot=Instance.new("Frame",LogoContainer) Pivot.Size=UDim2.new(0,0,0,0) Pivot.Position=UDim2.new(0.5,0,0.5,0) Pivot.BackgroundTransparency=1
-for _, angle in ipairs({0,120,-120}) do
-    local h=Instance.new("Frame",Pivot) h.Size=UDim2.new(0,0,0,0) h.BackgroundTransparency=1 h.Rotation=angle
-    local r=Instance.new("Frame",h) r.Size=UDim2.new(0,1.4,0,10.5) r.AnchorPoint=Vector2.new(0.5,1) r.Position=UDim2.new(0,0,0,0) r.BackgroundColor3=TK.THEME.Accent r.BorderSizePixel=0
-end
-local Cap=Instance.new("Frame",LogoContainer) Cap.Size=UDim2.new(0,2,0,2) Cap.AnchorPoint=Vector2.new(0.5,0.5) Cap.Position=UDim2.new(0.5,0,0.5,0) Cap.BackgroundColor3=TK.THEME.Accent Cap.BorderSizePixel=0
+-- SIDEBAR
+local Sidebar=Instance.new("Frame",MainFrame) Sidebar.Size=UDim2.new(0,155,1,0) Sidebar.BackgroundColor3=TK.THEME.Sidebar Instance.new("UICorner",Sidebar).CornerRadius=UDim.new(0,14)
+local SideCover=Instance.new("Frame",Sidebar) SideCover.Size=UDim2.new(0,16,1,0) SideCover.Position=UDim2.new(1,-16,0,0) SideCover.BackgroundColor3=TK.THEME.Sidebar SideCover.BorderSizePixel=0
 
-local TabContainer=Instance.new("Frame",Sidebar) TabContainer.Size=UDim2.new(1,-16,0,370) TabContainer.Position=UDim2.new(0,18,0,58) TabContainer.BackgroundTransparency=1
-Instance.new("UIListLayout",TabContainer).Padding=UDim.new(0,6)
-local ContentHost=Instance.new("Frame",MainFrame) ContentHost.Size=UDim2.new(1,-175,1,-90) ContentHost.Position=UDim2.new(0,170,0,14) ContentHost.BackgroundTransparency=1
+-- MERCEDES LOGO (Оригинал)
+local LogoContainer = Instance.new("Frame", Sidebar)
+LogoContainer.Size = UDim2.new(0, 24, 0, 24) LogoContainer.Position = UDim2.new(0, 16, 0, 17) LogoContainer.BackgroundTransparency = 1
+local LogoCircle = Instance.new("Frame", LogoContainer) LogoCircle.Size = UDim2.new(1, 0, 1, 0) LogoCircle.BackgroundTransparency = 1 Instance.new("UICorner", LogoCircle).CornerRadius = UDim.new(1, 0)
+local CircleStroke = Instance.new("UIStroke", LogoCircle) CircleStroke.Thickness = 1.4 CircleStroke.Color = TK.THEME.Accent
+local CenterPivot = Instance.new("Frame", LogoContainer) CenterPivot.Size = UDim2.new(0, 0, 0, 0) CenterPivot.Position = UDim2.new(0.5, 0, 0.5, 0) CenterPivot.BackgroundTransparency = 1
+for _, angle in ipairs({0, 120, -120}) do
+	local holder = Instance.new("Frame", CenterPivot) holder.Size = UDim2.new(0, 0, 0, 0) holder.BackgroundTransparency = 1 holder.Rotation = angle
+	local ray = Instance.new("Frame", holder) ray.Size = UDim2.new(0, 1.4, 0, 10.5) ray.AnchorPoint = Vector2.new(0.5, 1) ray.Position = UDim2.new(0, 0, 0, 0) ray.BackgroundColor3 = TK.THEME.Accent ray.BorderSizePixel = 0
+end
+local CenterCap = Instance.new("Frame", LogoContainer) CenterCap.Size = UDim2.new(0, 2, 0, 2) CenterCap.AnchorPoint = Vector2.new(0.5, 0.5) CenterCap.Position = UDim2.new(0.5, 0, 0.5, 0) CenterCap.BackgroundColor3 = TK.THEME.Accent CenterCap.BorderSizePixel = 0
+
+local BrandText = Instance.new("TextLabel", Sidebar) BrandText.Size = UDim2.new(0, 90, 0, 24) BrandText.Position = UDim2.new(0, 48, 0, 17) BrandText.BackgroundTransparency = 1 BrandText.Font = Enum.Font.GothamBold BrandText.Text = "Tolkahack" BrandText.TextColor3 = TK.THEME.Accent BrandText.TextSize = 16 BrandText.TextXAlignment = Enum.TextXAlignment.Left
+
+local TabContainer = Instance.new("Frame", Sidebar) TabContainer.Size = UDim2.new(1, -16, 0, 370) TabContainer.Position = UDim2.new(0, 18, 0, 58) TabContainer.BackgroundTransparency = 1 Instance.new("UIListLayout", TabContainer).Padding = UDim.new(0, 6)
+
+-- PROFILE (Оригинал)
+local ProfileFrame = Instance.new("Frame", Sidebar) ProfileFrame.Size = UDim2.new(1, -24, 0, 40) ProfileFrame.Position = UDim2.new(0, 14, 1, -54) ProfileFrame.BackgroundTransparency = 1
+local Avatar = Instance.new("ImageLabel", ProfileFrame) Avatar.Size = UDim2.new(0, 32, 0, 32) Avatar.BackgroundTransparency = 1 Instance.new("UICorner", Avatar).CornerRadius = UDim.new(1, 0)
+task.spawn(function() local ok,url=pcall(function() return TK.Players:GetUserThumbnailAsync(TK.plr.UserId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size100x100) end) if ok and url then Avatar.Image=url end end)
+local NameLabel = Instance.new("TextLabel", ProfileFrame) NameLabel.Size = UDim2.new(0, 80, 0, 16) NameLabel.Position = UDim2.new(0, 40, 0, 1) NameLabel.BackgroundTransparency = 1 NameLabel.Font = Enum.Font.GothamBold NameLabel.Text = TK.plr.Name NameLabel.TextColor3 = TK.THEME.Accent NameLabel.TextSize = 13 NameLabel.TextXAlignment = Enum.TextXAlignment.Left
+local RankLabel = Instance.new("TextLabel", ProfileFrame) RankLabel.Size = UDim2.new(0, 80, 0, 14) RankLabel.Position = UDim2.new(0, 40, 0, 17) RankLabel.BackgroundTransparency = 1 RankLabel.Font = Enum.Font.Gotham RankLabel.TextColor3 = TK.THEME.TextDim RankLabel.TextSize = 11 RankLabel.TextXAlignment = Enum.TextXAlignment.Left
+task.spawn(function() local ok,days=pcall(function() return TK.plr.AccountAge end) if ok and days then RankLabel.Text = days .. " days" else RankLabel.Text = "Unknown" end end)
+
+local ContentHost = Instance.new("Frame", MainFrame) ContentHost.Size = UDim2.new(1, -165, 1, -24) ContentHost.Position = UDim2.new(0, 160, 0, 14) ContentHost.BackgroundTransparency = 1
 local PageTitle=Instance.new("TextLabel",ContentHost) PageTitle.Size=UDim2.new(1,-50,0,22) PageTitle.BackgroundTransparency=1 PageTitle.Font=Enum.Font.GothamBold PageTitle.Text="Movement" PageTitle.TextColor3=TK.THEME.Accent PageTitle.TextSize=16 PageTitle.TextXAlignment=Enum.TextXAlignment.Left
 
--- ПРОФИЛЬ ВНИЗУ
-local Profile=Instance.new("Frame",Sidebar) Profile.Size=UDim2.new(1,-24,0,40) Profile.Position=UDim2.new(0,14,1,-54) Profile.BackgroundTransparency=1
-local Avatar=Instance.new("ImageLabel",Profile) Avatar.Size=UDim2.new(0,32,0,32) Avatar.BackgroundColor3=TK.THEME.Card Instance.new("UICorner",Avatar).CornerRadius=UDim.new(1,0)
-task.spawn(function() local ok,url=pcall(function() return TK.Players:GetUserThumbnailAsync(TK.plr.UserId,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size100x100) end) if ok and url then Avatar.Image=url end end)
-local NameLbl=Instance.new("TextLabel",Profile) NameLbl.Size=UDim2.new(1,-40,0,16) NameLbl.Position=UDim2.new(0,40,0,2) NameLbl.BackgroundTransparency=1 NameLbl.Font=Enum.Font.GothamBold NameLbl.Text=TK.plr.Name NameLbl.TextColor3=TK.THEME.Text NameLbl.TextSize=13 NameLbl.TextXAlignment=Enum.TextXAlignment.Left
-local Days=Instance.new("TextLabel",Profile) Days.Size=UDim2.new(1,-40,0,14) Days.Position=UDim2.new(0,40,0,18) Days.BackgroundTransparency=1 Days.Font=Enum.Font.Gotham Days.TextColor3=TK.THEME.TextDim Days.TextSize=11 Days.TextXAlignment=Enum.TextXAlignment.Left
-task.spawn(function() local ok,days=pcall(function() return TK.plr.AccountAge end) if ok and days then Days.Text=days.." дней в игре" else Days.Text="Неизвестно" end end)
-
--- Вкладки с иконками
 TK.Pages = {} TK.TabButtons = {} 
-TK.categories = {{name="Movement",icon="🏃"},{name="Combat",icon="⚔️"},{name="Visuals",icon="👁️"},{name="Misc",icon="⚙️"}}
+TK.categories = {{name="Movement"},{name="Combat"},{name="Visuals"},{name="Misc"}}
 for i,cat in ipairs(TK.categories) do
-    local btn=Instance.new("TextButton",TabContainer) btn.Size=UDim2.new(1,0,0,28) btn.BackgroundTransparency=1
-    btn.Font=(i==1) and Enum.Font.GothamBold or Enum.Font.GothamMedium btn.Text=cat.icon.."  "..cat.name btn.TextColor3=(i==1) and TK.THEME.Accent or TK.THEME.TextDim btn.TextSize=14 btn.TextXAlignment=Enum.TextXAlignment.Left
+    local btn=Instance.new("TextButton",TabContainer) btn.Size=UDim2.new(1,0,0,24) btn.BackgroundTransparency=1
+    btn.Font=(i==1) and Enum.Font.GothamBold or Enum.Font.GothamMedium btn.Text=cat.name btn.TextColor3=(i==1) and TK.THEME.Accent or TK.THEME.TextDim btn.TextSize=14 btn.TextXAlignment=Enum.TextXAlignment.Left
     addConn(btn.MouseButton1Click:Connect(function() if TK.setTab then TK.setTab(i) end end))
     addConn(btn.MouseEnter:Connect(function() if TK.currentTab~=i then btn.TextColor3=TK.THEME.Text end end))
     addConn(btn.MouseLeave:Connect(function() if TK.currentTab~=i then btn.TextColor3=TK.THEME.TextDim end end))

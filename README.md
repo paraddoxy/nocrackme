@@ -18,7 +18,6 @@ Reverse engineering &amp; exploit scripting.<br>
 <b>tech</b><br>
 <img src="https://img.shields.io/badge/Lua-2C2D72?style=flat-square&logo=lua&logoColor=white" />
 <img src="https://img.shields.io/badge/Luau-00A2FF?style=flat-square&logo=robloxstudio&logoColor=white" />
-<img src="https://img.shields.io/badge/Roblox_Studio-111111?style=flat-square&logo=robloxstudio&logoColor=white" />
 
 <br><br>
 
